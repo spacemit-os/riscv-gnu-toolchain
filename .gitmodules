@@ -1,23 +1,23 @@
 [submodule "binutils"]
 	path = binutils
-	url = https://github.com/gnutools/binutils-gdb.git
+	url = https://github.com/spacemit-os/binutils-gdb.git
 	branch = binutils-2_47-branch
 [submodule "gcc"]
 	path = gcc
-	url = https://github.com/gcc-mirror/gcc.git
+	url = https://github.com/spacemit-os/gcc.git
 	branch = releases/gcc-16
 [submodule "glibc"]
 	path = glibc
-	url = https://github.com/gnutools/glibc.git
+	url = https://github.com/spacemit-os/glibc.git
 [submodule "newlib"]
 	path = newlib
-	url = https://github.com/cygwin/cygwin.git
+	url = https://github.com/spacemit-os/cygwin.git
 	branch = master
 [submodule "gdb"]
 	path = gdb
-	url = https://github.com/gnutools/binutils-gdb.git
+	url = https://github.com/spacemit-os/binutils-gdb.git
 	branch = gdb-17-branch
 [submodule "llvm"]
 	path = llvm
-	url = https://github.com/llvm/llvm-project.git
+	url = https://github.com/spacemit-os/llvm-project.git
 	branch = release/20.x
