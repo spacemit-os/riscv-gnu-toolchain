@@ -277,11 +277,15 @@ CONFIGURE_HOST   = @configure_host@
 PREPARATION_STAMP:=stamps/check-write-permission
 
 # Host static libraries (--enable-host-static-libs): configure symlinks the
-# host GMP/MPFR/MPC/ISL .a files into host-static-libs/ (no .so there, so the
-# linker picks the .a) and writes --with-<lib>-lib flags to gcc-flags.mk,
-# which also defines HOST_STATIC_LIB_FLAGS for the recipes below.
+# host GMP/MPFR/MPC/ISL/zstd .a files into host-static-libs/ and writes
+# the GCC and cross binutils flags to gcc-flags.mk. For binutils, -L and
+# -lzstd let libtool propagate the static archive dependency through libbfd.
 ifeq (@host_static_libs@,yes)
 -include @host_static_lib_dir@/gcc-flags.mk
+ifneq ($(filter --without-zstd --with-zstd=no,$(BINUTILS_TARGET_FLAGS)),)
+BINUTILS_ZSTD_ENV :=
+BINUTILS_ZSTD_FLAGS :=
+endif
 endif
 
 all: @default_target@
@@ -538,7 +542,7 @@ stamps/build-binutils-linux: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATIO
 	rm -rf $@ $(notdir $@)
 	mkdir $(notdir $@)
 # CC_FOR_TARGET is required for the ld testsuite.
-	cd $(notdir $@) && CC_FOR_TARGET=$(GLIBC_CC_FOR_TARGET) $</configure \
+	cd $(notdir $@) && CC_FOR_TARGET=$(GLIBC_CC_FOR_TARGET) $(BINUTILS_ZSTD_ENV) $</configure \
 		--target=$(LINUX_TUPLE) \
 		$(CONFIGURE_HOST) \
 		--prefix=$(INSTALL_DIR) \
@@ -548,6 +552,7 @@ stamps/build-binutils-linux: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATIO
 		@with_guile@ \
 		--disable-werror \
 		--disable-nls \
+		$(BINUTILS_ZSTD_FLAGS) \
 		$(BINUTILS_TARGET_FLAGS) \
 		--disable-gdb \
 		--disable-sim \
@@ -556,8 +561,8 @@ stamps/build-binutils-linux: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATIO
 		$(WITH_ABI) \
 		$(WITH_ARCH) \
 		$(WITH_ISA_SPEC)
-	$(MAKE) -C $(notdir $@)
-	$(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
 	mkdir -p $(dir $@) && touch $@
 
 stamps/build-gdb-linux: $(GDB_SRCDIR) $(GDB_SRC_GIT) $(PREPARATION_STAMP)
@@ -780,13 +785,14 @@ stamps/build-binutils-newlib: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATI
 	rm -rf $@ $(notdir $@)
 	mkdir $(notdir $@)
 # CC_FOR_TARGET is required for the ld testsuite.
-	cd $(notdir $@) && CC_FOR_TARGET=$(NEWLIB_CC_FOR_TARGET) $</configure \
+	cd $(notdir $@) && CC_FOR_TARGET=$(NEWLIB_CC_FOR_TARGET) $(BINUTILS_ZSTD_ENV) $</configure \
 		--target=$(NEWLIB_TUPLE) \
 		$(CONFIGURE_HOST) \
 		--prefix=$(INSTALL_DIR) \
 		--enable-plugins \
 		@with_guile@ \
 		--disable-werror \
+		$(BINUTILS_ZSTD_FLAGS) \
 		$(BINUTILS_TARGET_FLAGS) \
 		--disable-gdb \
 		--disable-sim \
@@ -795,8 +801,8 @@ stamps/build-binutils-newlib: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATI
 		$(WITH_ABI) \
 		$(WITH_ARCH) \
 		$(WITH_ISA_SPEC)
-	$(MAKE) -C $(notdir $@)
-	$(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
 	mkdir -p $(dir $@) && touch $@
 
 stamps/build-gdb-newlib: $(GDB_SRCDIR) $(GDB_SRC_GIT) $(PREPARATION_STAMP)
@@ -1090,7 +1096,7 @@ stamps/build-binutils-musl: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATION
 	rm -rf $@ $(notdir $@)
 	mkdir $(notdir $@)
 # CC_FOR_TARGET is required for the ld testsuite.
-	cd $(notdir $@) && CC_FOR_TARGET=$(MUSL_CC_FOR_TARGET) $</configure \
+	cd $(notdir $@) && CC_FOR_TARGET=$(MUSL_CC_FOR_TARGET) $(BINUTILS_ZSTD_ENV) $</configure \
 		--target=$(MUSL_TUPLE) \
 		$(CONFIGURE_HOST) \
 		--prefix=$(INSTALL_DIR) \
@@ -1100,6 +1106,7 @@ stamps/build-binutils-musl: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATION
 		@with_guile@ \
 		--disable-werror \
 		--disable-nls \
+		$(BINUTILS_ZSTD_FLAGS) \
 		$(BINUTILS_TARGET_FLAGS) \
 		--disable-gdb \
 		--disable-sim \
@@ -1108,8 +1115,8 @@ stamps/build-binutils-musl: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATION
 		$(WITH_ABI) \
 		$(WITH_ARCH) \
 		$(WITH_ISA_SPEC)
-	$(MAKE) -C $(notdir $@)
-	$(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
 	mkdir -p $(dir $@) && touch $@
 
 stamps/build-gdb-musl: $(GDB_SRCDIR) $(GDB_SRC_GIT) $(PREPARATION_STAMP)
@@ -1257,7 +1264,7 @@ stamps/build-binutils-uclibc: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATI
 	rm -rf $@ $(notdir $@)
 	mkdir $(notdir $@)
 # CC_FOR_TARGET is required for the ld testsuite.
-	cd $(notdir $@) && CC_FOR_TARGET=$(UCLIBC_CC_FOR_TARGET) $</configure \
+	cd $(notdir $@) && CC_FOR_TARGET=$(UCLIBC_CC_FOR_TARGET) $(BINUTILS_ZSTD_ENV) $</configure \
 		--target=$(UCLIBC_TUPLE) \
 		$(CONFIGURE_HOST) \
 		--prefix=$(INSTALL_DIR) \
@@ -1267,6 +1274,7 @@ stamps/build-binutils-uclibc: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATI
 		@with_guile@ \
 		--disable-werror \
 		--disable-nls \
+		$(BINUTILS_ZSTD_FLAGS) \
 		$(BINUTILS_TARGET_FLAGS) \
 		--disable-gdb \
 		--disable-sim \
@@ -1275,8 +1283,8 @@ stamps/build-binutils-uclibc: $(BINUTILS_SRCDIR) $(BINUTILS_SRC_GIT) $(PREPARATI
 		$(WITH_ABI) \
 		$(WITH_ARCH) \
 		$(WITH_ISA_SPEC)
-	$(MAKE) -C $(notdir $@)
-	$(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@)
+	$(BINUTILS_ZSTD_ENV) $(MAKE) -C $(notdir $@) $(INSTALL_TARGET)
 	mkdir -p $(dir $@) && touch $@
 
 stamps/build-gcc-uclibc-stage1: $(GCC_SRCDIR) $(GCC_SRC_GIT) stamps/build-binutils-uclibc \

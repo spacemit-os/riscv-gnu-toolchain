@@ -90,11 +90,11 @@ AS_IF([test "x$enable_default_pie" = xyes],
 
 AC_ARG_ENABLE(host-static-libs,
 	[AS_HELP_STRING([--enable-host-static-libs],
-		[link the host GMP/MPFR/MPC/ISL libraries statically into the
-		 host GCC binaries (default off)])])
+		[link host GMP/MPFR/MPC/ISL/zstd statically into GCC and
+		 zstd statically into cross binutils (default off)])])
 
 dnl Each library needs a matching --with-<name>-lib in the GCC configure.
-host_static_lib_list="gmp mpfr mpc isl"
+host_static_lib_list="gmp mpfr mpc isl zstd"
 
 dnl Symlinks live in a .a-only directory, so -L picks the archive even where
 dnl the .so is installed too; gcc-flags.mk carries the resulting flags.
@@ -113,18 +113,17 @@ AS_IF([test "x$enable_host_static_libs" = xyes],
 	 found_libs=""
 	 for lib in $host_static_lib_list; do
 	   libpath=`$CC --print-file-name=lib${lib}.a 2>/dev/null || echo ""`
-	   case "$libpath" in
-	     /*)
-	       ln -sf "$libpath" host-static-libs/lib${lib}.a
-	       echo "HOST_STATIC_LIB_FLAGS += --with-${lib}-lib=$host_static_lib_dir" >> host-static-libs/gcc-flags.mk
-	       found_libs="$found_libs $lib"
-	       ;;
-	     *)
-	       AC_MSG_WARN([lib${lib}.a not found, ${lib} will be linked dynamically])
-	       ;;
-	   esac
+	   AS_IF([test "${libpath#/}" != "$libpath" && test -f "$libpath"],
+	     [ln -sf "$libpath" host-static-libs/lib${lib}.a
+	      echo "HOST_STATIC_LIB_FLAGS += --with-${lib}-lib=$host_static_lib_dir" >> host-static-libs/gcc-flags.mk
+	      found_libs="$found_libs $lib"],
+	     [AC_MSG_WARN([lib${lib}.a not found, using the default ${lib} detection])])
 	 done
-	 AC_MSG_RESULT([$found_libs])])
+	 AC_MSG_RESULT([$found_libs])
+	 AS_IF([test -f host-static-libs/libzstd.a],
+	   [zstd_cflags=`${PKG_CONFIG:-pkg-config} --cflags libzstd 2>/dev/null`
+	    echo "BINUTILS_ZSTD_ENV := ZSTD_CFLAGS=\"$zstd_cflags\" ZSTD_LIBS=\"-L$host_static_lib_dir -lzstd\"" >> host-static-libs/gcc-flags.mk
+	    echo "BINUTILS_ZSTD_FLAGS := --with-zstd" >> host-static-libs/gcc-flags.mk])])
 
 AC_ARG_WITH(arch,
 	[AS_HELP_STRING([--with-arch=rv64gc],
