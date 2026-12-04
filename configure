@@ -1407,8 +1407,9 @@ Optional Features:
   --enable-default-pie    build linux toolchain with default PIE
                           [--enable-default-pie]
   --enable-host-static-libs
-                          link the host GMP/MPFR/MPC/ISL libraries statically
-                          into the host GCC binaries (default off)
+                          link host GMP/MPFR/MPC/ISL/zstd statically into GCC
+                          and zstd statically into cross binutils (default
+                          off)
   --enable-multilib       build both RV32 and RV64 runtime libraries
                           [--disable-multilib]
   --enable-gcc-checking   Enable gcc internal checking, it will make gcc very
@@ -4052,7 +4053,7 @@ then :
 fi
 
 
-host_static_lib_list="gmp mpfr mpc isl"
+host_static_lib_list="gmp mpfr mpc isl zstd"
 
 host_static_libs=no
 host_static_lib_dir=
@@ -4071,20 +4072,24 @@ printf %s "checking for host static libraries... " >&6; }
 	 found_libs=""
 	 for lib in $host_static_lib_list; do
 	   libpath=`$CC --print-file-name=lib${lib}.a 2>/dev/null || echo ""`
-	   case "$libpath" in
-	     /*)
-	       ln -sf "$libpath" host-static-libs/lib${lib}.a
-	       echo "HOST_STATIC_LIB_FLAGS += --with-${lib}-lib=$host_static_lib_dir" >> host-static-libs/gcc-flags.mk
-	       found_libs="$found_libs $lib"
-	       ;;
-	     *)
-	       { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: lib${lib}.a not found, ${lib} will be linked dynamically" >&5
-printf "%s\n" "$as_me: WARNING: lib${lib}.a not found, ${lib} will be linked dynamically" >&2;}
-	       ;;
-	   esac
+	   if test "${libpath#/}" != "$libpath" && test -f "$libpath"
+then :
+  ln -sf "$libpath" host-static-libs/lib${lib}.a
+	      echo "HOST_STATIC_LIB_FLAGS += --with-${lib}-lib=$host_static_lib_dir" >> host-static-libs/gcc-flags.mk
+	      found_libs="$found_libs $lib"
+else $as_nop
+  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: lib${lib}.a not found, using the default ${lib} detection" >&5
+printf "%s\n" "$as_me: WARNING: lib${lib}.a not found, using the default ${lib} detection" >&2;}
+fi
 	 done
 	 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $found_libs" >&5
 printf "%s\n" "$found_libs" >&6; }
+	 if test -f host-static-libs/libzstd.a
+then :
+  zstd_cflags=`${PKG_CONFIG:-pkg-config} --cflags libzstd 2>/dev/null`
+	    echo "BINUTILS_ZSTD_ENV := ZSTD_CFLAGS=\"$zstd_cflags\" ZSTD_LIBS=\"-L$host_static_lib_dir -lzstd\"" >> host-static-libs/gcc-flags.mk
+	    echo "BINUTILS_ZSTD_FLAGS := --with-zstd" >> host-static-libs/gcc-flags.mk
+fi
 fi
 
 
